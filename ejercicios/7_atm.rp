@@ -1,0 +1,99 @@
+# Ejercicio 7: Cajero automático (ATM)
+# 1. Pide el PIN (1234) con un máximo de 3 intentos; si se agotan, la cuenta se bloquea.
+# 2. Ya autenticado, muestra un menú en bucle: saldo, depositar, retirar y salir.
+# Reglas: saldo inicial $1,000.00; no se depositan montos <= 0; no se retira
+# un monto <= 0 ni mayor al saldo (sin sobregiros).
+
+fijate que pin_correcto es 1234
+fijate que saldo es 1000.00
+
+# Pide un número entero entre `minimo` y `maximo`
+chamba pedir_opcion(pregunta, minimo, maximo)
+    fijate que valor
+    preguntame pregunta a valor
+    mientras que onda valor != "cabal" o valor < minimo o valor > maximo
+        contame "   Opción no válida: escriba un número del " + minimo + " al " + maximo + "."
+        preguntame pregunta a valor
+    ya estuvo
+    devolveme valor
+ya estuvo
+
+# Pide un monto hasta que el usuario escriba un número (cabal o con vuelto)
+chamba pedir_monto(pregunta)
+    fijate que valor
+    preguntame pregunta a valor
+    mientras que onda valor != "cabal" y que onda valor != "con vuelto"
+        contame "   Escriba solo números, por ejemplo 250 o 99.50"
+        preguntame pregunta a valor
+    ya estuvo
+    devolveme valor
+ya estuvo
+
+# Muestra una cantidad como dinero con dos decimales: 1000.0 → $1000.00
+chamba dinero(x)
+    si que onda x == "cabal"
+        devolveme "$" + x + ".00"
+    ya estuvo
+    fijate que resto es x * 10 % 1
+    si resto < 0.001 o resto > 0.999
+        devolveme "$" + x + "0"
+    ya estuvo
+    devolveme "$" + x
+ya estuvo
+
+contame "===== CAJERO AUTOMÁTICO RP ====="
+
+# ---------- Autenticación: máximo 3 intentos
+fijate que intentos es 0
+fijate que autenticado es nel
+fijate que pin
+mientras intentos < 3 y autenticado == nel
+    preguntame "Ingrese su PIN de 4 dígitos: " a pin
+    ponele intentos + 1 a intentos
+    si pin == pin_correcto
+        ponele simon a autenticado
+    sino si intentos < 3
+        contame "   PIN incorrecto. Le quedan " + (3 - intentos) + " intento(s)."
+    ya estuvo
+ya estuvo
+
+si autenticado == nel
+    contame "   PIN incorrecto. Cuenta bloqueada: se agotaron los 3 intentos."
+sino
+    contame "Bienvenido."
+
+    # ---------- Menú principal en bucle
+    fijate que opcion es 0
+    fijate que monto es 0
+    mientras opcion != 4
+        contame ""
+        contame "1. Consultar saldo"
+        contame "2. Depositar dinero"
+        contame "3. Retirar dinero"
+        contame "4. Salir"
+        ponele pedir_opcion("Elija una opción: ", 1, 4) a opcion
+
+        si opcion == 1
+            contame "   Saldo actual: " + dinero(saldo)
+        sino si opcion == 2
+            ponele pedir_monto("   Monto a depositar: ") a monto
+            si monto <= 0
+                contame "   Depósito rechazado: el monto debe ser mayor a cero."
+            sino
+                ponele saldo + monto a saldo
+                contame "   Depósito exitoso. Nuevo saldo: " + dinero(saldo)
+            ya estuvo
+        sino si opcion == 3
+            ponele pedir_monto("   Monto a retirar: ") a monto
+            si monto <= 0
+                contame "   Retiro rechazado: el monto debe ser mayor a cero."
+            sino si monto > saldo
+                contame "   Fondos insuficientes: su saldo es " + dinero(saldo)
+            sino
+                ponele saldo - monto a saldo
+                contame "   Retire su dinero. Nuevo saldo: " + dinero(saldo)
+            ya estuvo
+        ya estuvo
+    ya estuvo
+    contame "Gracias por usar el cajero RP. ¡Feliz día!"
+ya estuvo

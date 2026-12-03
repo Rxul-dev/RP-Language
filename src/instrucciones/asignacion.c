@@ -30,9 +30,7 @@ void verificar_asignacion(Semantico *sem, Nodo *nodo) {
     }
     if (!s) return;
     anotar(nodo, tipo);
-    s->tipo = tipo;  /* tipado dinámico: la variable adopta el tipo del nuevo valor */
-    enteros_agregar(&s->asignaciones, nodo->linea);
-    if (s->historial.datos[s->historial.cantidad - 1] != (int)tipo) enteros_agregar(&s->historial, (int)tipo);
+    cambiar_tipo(s, tipo, nodo->linea);  /* tipado dinámico: la variable adopta el tipo del nuevo valor */
 }
 
 /* Ejecución: reemplaza el valor guardado en la celda (o en la posición del chorizo) */

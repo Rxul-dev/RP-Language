@@ -20,6 +20,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#include <io.h>
+#define isatty _isatty
+#define fileno _fileno
+#else
+#include <unistd.h>
+#endif
 
 #include "base/util.h"
 #include "instrucciones/instrucciones.h"
@@ -29,8 +36,24 @@ static void salida_pantalla(void *contexto, const char *texto) {
     printf("%s\n", texto);
 }
 
+/* Lee del teclado. Si la entrada viene de un archivo o una tubería ('./rp atm.rp < datos.txt'),
+ * se muestra la respuesta para que la salida se lea igual que al escribirla */
+static int preguntar_teclado(void *contexto, const char *pregunta, char *respuesta, size_t n) {
+    (void)contexto;
+    fputs(pregunta, stdout);
+    fflush(stdout);
+    if (!fgets(respuesta, (int)n, stdin)) {
+        putchar('\n');
+        return 0;
+    }
+    respuesta[strcspn(respuesta, "\r\n")] = '\0';
+    if (!isatty(fileno(stdin))) printf("%s\n", respuesta);
+    return 1;
+}
+
 void interprete_iniciar(Interprete *in, FuncionSalida salida, void *contexto) {
     memset(in, 0, sizeof *in);
+    in->preguntar = preguntar_teclado;
     in->salida = salida ? salida : salida_pantalla;
     in->contexto = contexto;
     in->devuelto = NADA;
@@ -58,6 +81,13 @@ Celda *buscar_variable(Interprete *in, const char *nombre) {
         for (int i = in->globales - 1; i >= 0; i--) {
             if (strcmp(in->memoria[i].nombre, nombre) == 0) return &in->memoria[i];
         }
+    }
+    return NULL;
+}
+
+Celda *buscar_en_marco(Interprete *in, const char *nombre) {
+    for (int i = in->cantidad - 1; i >= in->marco; i--) {
+        if (strcmp(in->memoria[i].nombre, nombre) == 0) return &in->memoria[i];
     }
     return NULL;
 }
@@ -95,6 +125,9 @@ int interprete_ejecutar_sentencia(Interprete *in, const Nodo *s) {
         case NODO_SI: ejecutar_si(in, s); break;
         case NODO_CHAMBA: ejecutar_chamba(in, s); break;
         case NODO_METELE: ejecutar_metele(in, s); break;
+        case NODO_DALE: ejecutar_dale(in, s); break;
+        case NODO_MIENTRAS: ejecutar_mientras(in, s); break;
+        case NODO_PREGUNTAME: ejecutar_preguntame(in, s); break;
         case NODO_LLAMADA: {
             ValorRP v = evaluar_llamada(in, s);  /* como sentencia sola, lo que devuelve se descarta */
             valor_liberar(&v);

@@ -53,6 +53,14 @@ static const Regla PALABRAS[] = {
     {"estuvo",    TK_ESTUVO},
     {"metele",    TK_METELE},     /* metele 4 a notas             */
     {"cuantos",   TK_CUANTOS},    /* cuantos notas                */
+    {"sino",      TK_SINO},       /* si ... sino ... ya estuvo    */
+    {"dale",      TK_DALE},       /* dale i de 1 hasta 10 de a 2  */
+    {"de",        TK_DE},
+    {"hasta",     TK_HASTA},
+    {"mientras",  TK_MIENTRAS},   /* mientras x < 10              */
+    {"preguntame", TK_PREGUNTAME}, /* preguntame "Edad: " a edad  */
+    {"y",         TK_Y},          /* x > 0 y x < 10               */
+    {"o",         TK_O},          /* x < 0 o x > 10               */
 };
 
 /* Símbolos permitidos. Los de dos caracteres van primero: así "<=" no se lee como "<" y "=" */
@@ -72,6 +80,7 @@ static const Regla SIMBOLOS[] = {
     {"-", TK_MENOS},
     {"*", TK_POR},
     {"/", TK_ENTRE},
+    {"%", TK_RESTO},
 };
 
 /* Símbolos que la gente suele escribir por costumbre de otros lenguajes;
@@ -303,7 +312,7 @@ static void leer_chisme(Lexico *lx, int linea, int columna) {
     }
 }
 
-/* ---- Símbolos:  ( ) [ ] , + - * /  == != < > <= >= */
+/* ---- Símbolos:  ( ) [ ] , + - * / %  == != < > <= >= */
 static void leer_simbolo(Lexico *lx, int linea, int columna) {
     const char *inicio = actual(lx);
 

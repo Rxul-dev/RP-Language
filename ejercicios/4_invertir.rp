@@ -1,0 +1,32 @@
+# Ejercicio 4: Invertir el orden de un chorizo (arreglo)
+# Pide 6 palabras o números y los guarda en un chorizo. Con un 'dale' que
+# cuenta hacia atrás ('de a -1') crea un segundo chorizo con los elementos en
+# orden inverso, y muestra los dos.
+
+contame "===== INVERTIR UN CHORIZO ====="
+fijate que original es []
+fijate que dato
+dale i de 1 hasta 6
+    preguntame "Elemento " + i + " de 6: " a dato
+    metele dato a original
+ya estuvo
+
+# Forma 1: un chorizo nuevo, recorriendo el original del último al primero
+fijate que invertido es []
+dale i de cuantos original - 1 hasta 0 de a -1
+    metele original[i] a invertido
+ya estuvo
+
+contame ""
+contame "Original:  " + original
+contame "Invertido: " + invertido
+
+# Forma 2: dar vuelta el mismo chorizo intercambiando los extremos hacia el centro
+fijate que mismo es original
+fijate que temporal
+dale i de 0 hasta cuantos mismo / 2 - 1
+    ponele mismo[i] a temporal
+    ponele mismo[cuantos mismo - 1 - i] a mismo[i]
+    ponele temporal a mismo[cuantos mismo - 1 - i]
+ya estuvo
+contame "Invertido en el mismo chorizo: " + mismo

@@ -47,8 +47,8 @@ void valor_texto(const ValorRP *v, char *buf, size_t n);      /* como lo muestra
 ValorRP chorizo_nuevo(void);
 void chorizo_agregar(ValorRP *chorizo, ValorRP valor);  /* el chorizo se queda con `valor` */
 
-/* Operaciones aritméticas ('+', '-', '*', '/'):
- *   cabal  op cabal       → cabal (la división es entera: 7 / 2 = 3)
+/* Operaciones aritméticas ('+', '-', '*', '/', '%'):
+ *   cabal  op cabal       → cabal (la división es entera: 7 / 2 = 3; '%' da el residuo: 7 % 2 = 1)
  *   números mezclados     → con vuelto
  *   chisme + cualquiera   → chisme (une los textos: "Edad: " + 19 = "Edad: 19")
  * Cualquier otra combinación es un error. */
@@ -62,5 +62,8 @@ int valor_operar(const char *op, const ValorRP *a, const ValorRP *b, ValorRP *re
  *                        salvo cabal y con vuelto: 2 == 2.0 es simon)
  *   < > <= >=          → solo entre números */
 int operador_es_comparacion(const char *op);
+
+/* Lógicas ('y', 'o'): solo entre simonel; el resultado es simonel */
+int operador_es_logico(const char *op);
 
 #endif

@@ -1,0 +1,26 @@
+# Ejercicio 2: Buscador del número mayor y menor
+# Recorre un chorizo de 10 números con un 'dale' para encontrar el mayor y el
+# menor y en qué posición (índice) está cada uno, sin funciones como max() o min().
+
+fijate que numeros es [34, 12, 89, 5, 67, 23, 91, 4, 50, 18]
+
+# Se empieza suponiendo que el primero es el mayor y también el menor
+fijate que mayor es numeros[0]
+fijate que pos_mayor es 0
+fijate que menor es numeros[0]
+fijate que pos_menor es 0
+
+dale i de 1 hasta cuantos numeros - 1
+    si numeros[i] > mayor
+        ponele numeros[i] a mayor
+        ponele i a pos_mayor
+    ya estuvo
+    si numeros[i] < menor
+        ponele numeros[i] a menor
+        ponele i a pos_menor
+    ya estuvo
+ya estuvo
+
+contame "Números: " + numeros
+contame "El mayor es " + mayor + " y está en el índice " + pos_mayor      # 91, índice 6
+contame "El menor es " + menor + " y está en el índice " + pos_menor      # 4, índice 7

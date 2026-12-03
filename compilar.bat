@@ -9,7 +9,8 @@ set FUENTES=src\compilador.c src\interactivo.c src\reportes.c ^
  src\fases\tabla_simbolos.c src\fases\semantico.c src\fases\interprete.c ^
  src\instrucciones\expresiones.c src\instrucciones\declaracion.c src\instrucciones\asignacion.c ^
  src\instrucciones\consulta.c src\instrucciones\contame.c src\instrucciones\si.c ^
- src\instrucciones\chambas.c src\instrucciones\chorizos.c
+ src\instrucciones\chambas.c src\instrucciones\chorizos.c src\instrucciones\ciclos.c ^
+ src\instrucciones\preguntame.c
 
 where gcc >nul 2>nul
 if errorlevel 1 (

@@ -1,0 +1,22 @@
+# Ejercicio 5: Buscador de invitados (búsqueda lineal)
+# Pide un nombre y recorre la lista de invitados con un 'dale' para ver si está.
+# Si está, da acceso y su número de asiento (índice + 1).
+
+fijate que invitados es ["Ana", "Luis", "María", "José", "Carmen", "Pedro", "Sofía"]
+
+contame "===== CONTROL DE INVITADOS ====="
+fijate que nombre
+preguntame "Nombre del invitado: " a nombre
+
+fijate que asiento es 0          # 0 = todavía no se encontró
+dale i de 0 hasta cuantos invitados - 1
+    si invitados[i] == nombre
+        ponele i + 1 a asiento
+    ya estuvo
+ya estuvo
+
+si asiento > 0
+    contame "Acceso permitido. Su asiento es el número " + asiento
+sino
+    contame "No se encuentra en la lista"
+ya estuvo

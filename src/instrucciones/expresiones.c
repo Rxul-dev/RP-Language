@@ -23,7 +23,7 @@ static Nodo *literal(const Token *t, TipoRP tipo, const char *lexema) {
 }
 
 /* primario → CABAL | CON_VUELTO | CHISME | 'simon' | 'nel' | 'ni' 'maiz'
- *          | IDENT | llamada | chorizo | 'cuantos' factor | '(' expresion ')' */
+ *          | IDENT | llamada | chorizo | 'cuantos' factor | 'que' 'onda' IDENT | '(' expresion ')' */
 static Nodo *primario(Parser *p, const char *contexto) {
     const Token *t = actual(p);
     char buf[200];
@@ -66,6 +66,8 @@ static Nodo *primario(Parser *p, const char *contexto) {
             return parsear_chorizo(p);
         case TK_CUANTOS:
             return parsear_cuantos(p);
+        case TK_QUE:
+            return parsear_consulta(p);  /* que onda x: el tipo como chisme */
         case TK_PAR_ABRE:
             avanzar(p);
             n = parsear_expresion(p, "después de '('");
@@ -112,10 +114,11 @@ static Nodo *operacion(Parser *p, Nodo *izq, Nodo *(*siguiente_nivel)(Parser *, 
     return n;
 }
 
-/* termino → factor { ('*' | '/') factor } */
+/* termino → factor { ('*' | '/' | '%') factor } */
 static Nodo *termino(Parser *p, const char *contexto) {
     Nodo *n = parsear_factor(p, contexto);
-    while (n && (verificar(p, TK_POR) || verificar(p, TK_ENTRE))) n = operacion(p, n, parsear_factor);
+    while (n && (verificar(p, TK_POR) || verificar(p, TK_ENTRE) || verificar(p, TK_RESTO)))
+        n = operacion(p, n, parsear_factor);
     return n;
 }
 
@@ -131,12 +134,27 @@ static int es_comparacion(TipoToken tipo) {
            tipo == TK_MENOR_IGUAL || tipo == TK_MAYOR_IGUAL;
 }
 
-/* expresion → suma [ ('==' | '!=' | '<' | '>' | '<=' | '>=') suma ]
- * La comparación va al final: en 'x + 1 > 5' primero se suma y luego se compara.
- * Solo se permite una: '1 < x < 3' es un error. */
-Nodo *parsear_expresion(Parser *p, const char *contexto) {
+/* comparacion → suma [ ('==' | '!=' | '<' | '>' | '<=' | '>=') suma ]
+ * En 'x + 1 > 5' primero se suma y luego se compara.
+ * Solo se permite una: '1 < x < 3' es un error (se escribe '1 < x y x < 3'). */
+static Nodo *comparacion(Parser *p, const char *contexto) {
     Nodo *n = suma(p, contexto);
     if (n && es_comparacion(actual(p)->tipo)) n = operacion(p, n, suma);
+    return n;
+}
+
+/* conjuncion → comparacion { 'y' comparacion } */
+static Nodo *conjuncion(Parser *p, const char *contexto) {
+    Nodo *n = comparacion(p, contexto);
+    while (n && verificar(p, TK_Y)) n = operacion(p, n, comparacion);
+    return n;
+}
+
+/* expresion → conjuncion { 'o' conjuncion }
+ * 'y' va antes que 'o', como en Python: 'a o b y c' es 'a o (b y c)'. */
+Nodo *parsear_expresion(Parser *p, const char *contexto) {
+    Nodo *n = conjuncion(p, contexto);
+    while (n && verificar(p, TK_O)) n = operacion(p, n, conjuncion);
     return n;
 }
 
@@ -153,9 +171,15 @@ static TipoRP tipo_operacion_nodo(Semantico *sem, Nodo *nodo) {
             error_semantico(sem, nodo->linea, "%s", mensaje);
             resultado = RP_DESCONOCIDO;
         }
-    } else if (operador_es_comparacion(nodo->operador)) {
+    } else if (operador_es_comparacion(nodo->operador) || operador_es_logico(nodo->operador)) {
         /* Si un lado es dinámico la operación se revisa al ejecutar, pero una comparación siempre da simonel */
         resultado = RP_SIMONEL;
+        TipoRP conocido = izq != RP_DESCONOCIDO ? izq : der;
+        if (operador_es_logico(nodo->operador) && conocido != RP_DESCONOCIDO && conocido != RP_SIMONEL) {
+            char mensaje[300];
+            mensaje_operacion_invalida(nodo->operador, conocido, RP_SIMONEL, mensaje, sizeof mensaje);
+            error_semantico(sem, nodo->linea, "%s", mensaje);
+        }
     }
     anotar(nodo, resultado);
     return resultado;
@@ -170,6 +194,7 @@ TipoRP tipo_expresion(Semantico *sem, Nodo *valor) {
         case NODO_CHORIZO: return tipo_chorizo(sem, valor);
         case NODO_POSICION: return tipo_posicion(sem, valor);
         case NODO_CUANTOS: return tipo_cuantos(sem, valor);
+        case NODO_CONSULTA_TIPO: return tipo_consulta(sem, valor);
         default: break;
     }
     Simbolo *s = usar(sem, valor->nombre, valor->linea);
@@ -181,7 +206,35 @@ TipoRP tipo_expresion(Semantico *sem, Nodo *valor) {
 
 /* ============================================================ ejecución */
 
+/* Evalúa un lado de 'y' / 'o': debe dar simon o nel. -1 si hubo error. */
+static int lado_logico(Interprete *in, const Nodo *nodo, const Nodo *lado) {
+    ValorRP v = evaluar(in, lado);
+    int resultado = -1;
+    if (!in->hay_error) {
+        if (v.tipo == RP_SIMONEL) {
+            resultado = v.dato.simonel;
+        } else {
+            char mensaje[300];
+            mensaje_operacion_invalida(nodo->operador, v.tipo, RP_SIMONEL, mensaje, sizeof mensaje);
+            error_ejecucion(in, nodo->linea, "%s", mensaje);
+        }
+    }
+    valor_liberar(&v);
+    return resultado;
+}
+
+/* 'y' y 'o' evalúan el lado derecho solo si hace falta: en 'i < cuantos l y l[i] > 0'
+ * no se lee l[i] cuando i ya se pasó del final */
+static ValorRP evaluar_logica(Interprete *in, const Nodo *nodo) {
+    int es_y = nodo->operador[0] == 'y';
+    int resultado = lado_logico(in, nodo, nodo->izq);
+    if (resultado == (es_y ? 1 : 0)) resultado = lado_logico(in, nodo, nodo->der);
+    if (resultado < 0) return NADA;
+    return (ValorRP){.tipo = RP_SIMONEL, .dato.simonel = resultado};
+}
+
 static ValorRP evaluar_operacion(Interprete *in, const Nodo *nodo) {
+    if (operador_es_logico(nodo->operador)) return evaluar_logica(in, nodo);
     ValorRP izq = evaluar(in, nodo->izq);
     ValorRP der = in->hay_error ? NADA : evaluar(in, nodo->der);
     ValorRP resultado = NADA;
@@ -201,6 +254,7 @@ ValorRP evaluar(Interprete *in, const Nodo *valor) {
         case NODO_CHORIZO: return evaluar_chorizo(in, valor);
         case NODO_POSICION: return evaluar_posicion(in, valor);
         case NODO_CUANTOS: return evaluar_cuantos(in, valor);
+        case NODO_CONSULTA_TIPO: return evaluar_consulta(in, valor);
         default: break;
     }
     Celda *c = buscar_variable(in, valor->nombre);

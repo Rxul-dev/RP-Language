@@ -1,8 +1,8 @@
 /* MODO INTERACTIVO (rp -i)
  *
  * Lee una línea, la analiza y la ejecuta enseguida. Las variables y chambas se
- * conservan entre líneas. Un 'si' o una 'chamba' se siguen leyendo hasta su
- * 'ya estuvo'.
+ * conservan entre líneas. Un 'si', 'dale', 'mientras' o 'chamba' se siguen
+ * leyendo hasta su 'ya estuvo'.
  */
 #include "interactivo.h"
 
@@ -24,7 +24,8 @@ static int empieza_con(const char *linea, const char *palabra) {
 }
 
 static int abre_bloque(const char *linea) {
-    return empieza_con(linea, "chamba") || empieza_con(linea, "si");
+    return empieza_con(linea, "chamba") || empieza_con(linea, "si") || empieza_con(linea, "dale") ||
+           empieza_con(linea, "mientras");
 }
 
 /* Una chamba o un si ocupan varias líneas: se siguen leyendo hasta su 'ya estuvo', contando los

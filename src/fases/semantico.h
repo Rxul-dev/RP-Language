@@ -9,7 +9,8 @@
  *      que una chamba no cambie variables globales.
  *   5. Operaciones: que '+ - * /' y las comparaciones se usen con tipos compatibles
  *      (si un tipo se sabe hasta ejecutar, como el de un parámetro, lo revisa el intérprete).
- *   6. Que la condición de un 'si' dé simon o nel.
+ *   6. Que la condición de un 'si' o un 'mientras' dé simon o nel, y que los límites de un
+ *      'dale' sean cabales.
  *   7. Chorizos: que 'metele', 'cuantos' y las posiciones se usen con un chorizo y que
  *      la posición sea un cabal.
  *
@@ -44,5 +45,10 @@ Simbolo *usar(Semantico *sem, const char *nombre, int linea);
 /* La variable que va a cambiar 'ponele' o 'metele': debe existir, no ser una chamba y,
  * dentro de una chamba, no ser global. NULL (con error) si no se puede cambiar. */
 Simbolo *variable_a_cambiar(Semantico *sem, const char *nombre, int linea, const char *instruccion);
+/* La variable toma un tipo nuevo (ponele, preguntame, dale): lo anota en la tabla y en su historial */
+void cambiar_tipo(Simbolo *s, TipoRP tipo, int linea);
+/* Revisa uno o dos cuerpos que pueden no ejecutarse o ejecutarse varias veces (si, sino, dale,
+ * mientras). `otro` puede ser NULL. Una variable que cambia de tipo adentro queda dinámica. */
+void analizar_cuerpos_opcionales(Semantico *sem, Nodo *cuerpo, Nodo *otro);
 
 #endif

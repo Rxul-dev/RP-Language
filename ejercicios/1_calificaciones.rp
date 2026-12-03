@@ -1,0 +1,60 @@
+# Ejercicio 1: Calculadora de calificaciones (promedio y aprobados)
+# Pide las notas de N estudiantes, las guarda en un chorizo (arreglo) y lo
+# recorre con un 'dale' (ciclo for) para calcular el promedio general y contar
+# cuántos aprobaron (nota >= 60) y cuántos reprobaron.
+
+# Pide un número hasta que el usuario escriba uno entre `minimo` y `maximo`
+chamba pedir_numero(pregunta, minimo, maximo)
+    fijate que valor
+    preguntame pregunta a valor
+    mientras (que onda valor != "cabal" y que onda valor != "con vuelto") o valor < minimo o valor > maximo
+        contame "   Escriba un número entre " + minimo + " y " + maximo + "."
+        preguntame pregunta a valor
+    ya estuvo
+    devolveme valor
+ya estuvo
+
+# Pide un número entero (cabal) entre `minimo` y `maximo`
+chamba pedir_entero(pregunta, minimo, maximo)
+    fijate que valor
+    preguntame pregunta a valor
+    mientras que onda valor != "cabal" o valor < minimo o valor > maximo
+        contame "   Escriba un número entero entre " + minimo + " y " + maximo + "."
+        preguntame pregunta a valor
+    ya estuvo
+    devolveme valor
+ya estuvo
+
+# Redondea a dos decimales: 68.3333 → 68.33
+chamba dos_decimales(x)
+    fijate que centavos es x * 100 + 0.5
+    devolveme (centavos - centavos % 1) / 100
+ya estuvo
+
+contame "===== CALCULADORA DE CALIFICACIONES ====="
+fijate que cantidad es pedir_entero("¿Cuántas Notas son? ", 1, 100)
+
+# 1. Guardar las notas en el chorizo
+fijate que notas es []
+dale i de 1 hasta cantidad
+    metele pedir_numero("Nota del estudiante " + i + ": ", 0, 100) a notas
+ya estuvo
+
+# 2. Recorrer el chorizo con un 'dale'
+fijate que suma es 0
+fijate que aprobados es 0
+fijate que reprobados es 0
+dale i de 0 hasta cuantos notas - 1
+    ponele suma + notas[i] a suma
+    si notas[i] >= 70
+        ponele aprobados + 1 a aprobados
+    sino
+        ponele reprobados + 1 a reprobados
+    ya estuvo
+ya estuvo
+
+contame ""
+contame "Notas ingresadas:  " + notas
+contame "Promedio general:  " + dos_decimales(suma * 1.0 / cuantos notas)
+contame "Aprobados (>= 70): " + aprobados
+contame "Reprobados (< 70): " + reprobados

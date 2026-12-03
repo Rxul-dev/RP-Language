@@ -42,6 +42,7 @@ Para comprobar la instalación:
 | `./rp archivo.rp -f` | Muestra además cada fase: tokens, AST y tabla de símbolos |
 | `./rp -i` | Modo interactivo (`:tabla`, `:memoria`, `:ast`, `:salir`) |
 | `make prueba` | Ejecuta las pruebas automáticas |
+| `make ejercicios` | Ejecuta los 7 ejercicios con las respuestas de `ejercicios/entradas/` |
 
 ## El lenguaje
 
@@ -57,7 +58,12 @@ Cada instrucción ocupa una línea. Los comentarios empiezan con `#`.
 | `metele 70 a notas` | Agrega un valor al final de un chorizo | `notas.append(70)` |
 | `que onda x` | Muestra el tipo | `print(type(x))` |
 | `contame x + 1` | Muestra un valor | `print(x + 1)` |
+| `preguntame "Edad: " a x` | Lee del teclado y lo guarda en `x` | `x = input("Edad: ")` |
 | `si x >= 18` … `ya estuvo` | Ejecuta el bloque si la condición es `simon` | `if x >= 18:` |
+| `si` … `sino si` … `sino` … `ya estuvo` | Si no, prueba otra condición o hace otra cosa | `elif` / `else:` |
+| `dale i de 0 hasta 9` … `ya estuvo` | Repite contando de 0 a 9 (incluidos) | `for i in range(0, 10):` |
+| `dale i de 9 hasta 0 de a -1` … | Cuenta hacia atrás (o de 2 en 2 con `de a 2`) | `for i in range(9, -1, -1):` |
+| `mientras x < 10` … `ya estuvo` | Repite mientras la condición sea `simon` | `while x < 10:` |
 | `chamba f(m, n)` … `ya estuvo` | Declara una función | `def f(m, n):` |
 | `devolveme valor` | Devuelve un valor desde una chamba | `return valor` |
 | `f(1, 2)` | Llama una chamba | `f(1, 2)` |
@@ -77,7 +83,8 @@ El tipo se deduce del valor y puede cambiar al asignar otro valor (tipado dinám
 
 ### Operaciones
 
-`+ - * /` con paréntesis y la precedencia habitual.
+`+ - * / %` con paréntesis y la precedencia habitual. `%` da el residuo de la
+división (`7 % 2` = `1`): un número es par si `n % 2 == 0`.
 
 - Entre dos `cabal` el resultado es `cabal` y la división es entera (`7 / 2` = `3`).
 - Con un `con vuelto` el resultado es `con vuelto` (`7 / 2.0` = `3.5`).
@@ -85,6 +92,9 @@ El tipo se deduce del valor y puede cambiar al asignar otro valor (tipado dinám
 - La resta entre nombres requiere espacios: `x - y`.
 - Comparaciones: `==  !=  <  >  <=  >=`, que dan `simon` o `nel`. `<`, `>`, `<=` y
   `>=` solo comparan números; `==` y `!=` aceptan cualquier valor (`2 == 2.0` es `simon`).
+- Lógicas: `y`, `o` unen condiciones (`monto > 0 y monto <= saldo`). `y` va antes que `o`,
+  y el lado derecho solo se evalúa si hace falta (`i < cuantos l y l[i] > 0` no falla).
+- `que onda x` dentro de una expresión da el tipo como chisme: `si que onda nota == "chisme"`.
 
 ### Condicionales
 
@@ -98,6 +108,51 @@ ya estuvo
 - Un `si` puede ir dentro de otro `si` o de una chamba; un `devolveme` adentro termina la chamba.
 - Las variables declaradas dentro del bloque se ven afuera, pero solo existen si
   la condición se cumplió (como en Python).
+
+Con `sino` se elige entre dos caminos, y con `sino si` se encadenan preguntas que
+comparten un solo `ya estuvo`:
+
+```
+si nota >= 90
+    contame "Excelente"
+sino si nota >= 60
+    contame "Aprobado"
+sino
+    contame "Reprobado"
+ya estuvo
+```
+
+### Ciclos
+
+```
+dale i de 0 hasta cuantos notas - 1     # recorre todas las posiciones del chorizo
+    contame notas[i]
+ya estuvo
+
+fijate que intentos es 0
+mientras intentos < 3
+    ponele intentos + 1 a intentos
+ya estuvo
+```
+
+- `dale` cuenta de `de` hasta `hasta`, **incluidos los dos**. Con `de a <paso>` cuenta de
+  otra forma (`de a 2`, `de a -1`). Los límites y el paso son `cabal` y se calculan una sola vez.
+- La variable de `dale` se crea si no existe y al terminar queda con el último valor.
+- `mientras` revisa su condición (`simon` o `nel`) antes de cada vuelta.
+- Pueden ir uno dentro de otro, dentro de un `si` o de una chamba; un `devolveme` los termina.
+
+### Leer del teclado
+
+```
+fijate que nota
+preguntame "Nota del estudiante: " a nota
+```
+
+- Muestra la pregunta y guarda lo que el usuario escriba en una variable ya declarada.
+- Si escribe un número se guarda como `cabal` o `con vuelto`; si no, como `chisme`.
+  Para revisarlo: `mientras que onda nota != "cabal"` … `ya estuvo`.
+- Si la entrada viene de un archivo (`./rp programa.rp < respuestas.txt`), cada línea es
+  una respuesta y se muestra en pantalla como si se hubiera escrito.
 
 ### Chorizos (arreglos)
 
@@ -138,7 +193,8 @@ contame promedio(8, 10)        # 9
 Empiezan con letra o `_` y pueden contener letras (incluidas `ñ` y tildes),
 dígitos y `_`. Distinguen mayúsculas. No pueden ser palabras reservadas:
 `fijate` `que` `es` `ponele` `a` `onda` `simon` `nel` `ni` `maiz` `contame`
-`si` `chamba` `devolveme` `ya` `estuvo` `metele` `cuantos`.
+`si` `sino` `chamba` `devolveme` `ya` `estuvo` `metele` `cuantos` `dale` `de` `hasta`
+`mientras` `preguntame` `y` `o`.
 
 ### Errores
 
@@ -151,6 +207,32 @@ El programa solo se ejecuta si no hay errores.
 ✘ Error semántico (línea 7): la chamba 'sumar' recibe 2 valor(es), pero se le pasaron 3
 ✘ Error de ejecución (línea 4): división entre cero
 ```
+
+## Ejercicios
+
+En `ejercicios/` están los programas pedidos para la defensa. La guía
+[`ejercicios/README.md`](ejercicios/README.md) explica cada uno línea por línea,
+con trazas, preguntas probables y un guion para la presentación.
+
+| # | Programa | Qué usa |
+|---|---|---|
+| 1 | `1_calificaciones.rp` | `preguntame`, chorizo, `dale`, `si`/`sino`, promedio |
+| 2 | `2_mayor_menor.rp` | `dale` sobre un chorizo fijo, mayor/menor y su índice sin funciones nativas |
+| 3 | `3_pares_impares.rp` | `%` para saber si es par, conteo y suma |
+| 4 | `4_invertir.rp` | `dale ... de a -1` (hacia atrás) y el intercambio en el mismo chorizo |
+| 5 | `5_invitados.rp` | búsqueda lineal y asiento = índice + 1 |
+| 6 | `6_punto_de_venta.rp` | chorizos paralelos, menú con `mientras`, total a pagar |
+| 7 | `7_atm.rp` | PIN con 3 intentos, menú en bucle, validación de depósitos y retiros |
+
+Para la demostración en vivo se ejecutan y se responde con el teclado:
+
+```bash
+./rp ejercicios/7_atm.rp          # Windows: .\rp.exe ejercicios\7_atm.rp
+```
+
+Para verlos todos de corrido con respuestas preparadas: `make ejercicios`
+(o uno solo: `./rp ejercicios/7_atm.rp < ejercicios/entradas/7_atm.txt`; en PowerShell:
+`Get-Content ejercicios\entradas\7_atm.txt | .\rp.exe ejercicios\7_atm.rp`).
 
 ## Arquitectura
 
@@ -181,23 +263,29 @@ void ejecutar_contame(Interprete *in, const Nodo *nodo);  // intérprete: la eje
 programa    → { linea } FIN
 linea       → [ sentencia ] SALTO
 sentencia   → declaracion | asignacion | consulta | contame | devolveme | si | chamba
-            | metele | llamada
+            | metele | dale | mientras | preguntame | llamada
 declaracion → 'fijate' 'que' IDENT [ 'es' expresion ]
 asignacion  → 'ponele' expresion 'a' IDENT [ '[' expresion ']' ]
 consulta    → 'que' 'onda' IDENT
 contame     → 'contame' expresion
 devolveme   → 'devolveme' [ expresion ]
-si          → 'si' expresion SALTO bloque
+si          → 'si' expresion SALTO { linea } [ 'sino' ( si | SALTO bloque ) | 'ya' 'estuvo' ]
 chamba      → 'chamba' IDENT '(' [ IDENT { ',' IDENT } ] ')' SALTO bloque
 metele      → 'metele' expresion 'a' IDENT
+dale        → 'dale' IDENT 'de' expresion 'hasta' expresion [ 'de' 'a' expresion ] SALTO bloque
+mientras    → 'mientras' expresion SALTO bloque
+preguntame  → 'preguntame' expresion 'a' IDENT
 bloque      → { linea } 'ya' 'estuvo'
 llamada     → IDENT '(' [ expresion { ',' expresion } ] ')'
-expresion   → suma [ ('==' | '!=' | '<' | '>' | '<=' | '>=') suma ]
+expresion   → conjuncion { 'o' conjuncion }
+conjuncion  → comparacion { 'y' comparacion }
+comparacion → suma [ ('==' | '!=' | '<' | '>' | '<=' | '>=') suma ]
 suma        → termino { ('+' | '-') termino }
-termino     → factor { ('*' | '/') factor }
+termino     → factor { ('*' | '/' | '%') factor }
 factor      → primario { '[' expresion ']' }
 primario    → CABAL | CON_VUELTO | CHISME | 'simon' | 'nel' | 'ni' 'maiz'
-            | IDENT | llamada | chorizo | 'cuantos' factor | '(' expresion ')'
+            | IDENT | llamada | chorizo | 'cuantos' factor | 'que' 'onda' IDENT
+            | '(' expresion ')'
 chorizo     → '[' [ expresion { ',' expresion } ] ']'
 ```
 
@@ -238,11 +326,14 @@ src/
     asignacion.c        ponele
     consulta.c          que onda
     contame.c           contame
-    si.c                si ... ya estuvo
+    si.c                si ... sino ... ya estuvo
+    ciclos.c            dale ... ya estuvo, mientras ... ya estuvo
+    preguntame.c        preguntame (leer del teclado)
     chambas.c           chamba, devolveme y llamadas
     chorizos.c          [1, 2], lista[0], metele y cuantos
 pruebas/pruebas.c       Pruebas automáticas
 ejemplos/            Programas de ejemplo
+ejercicios/          Los 7 ejercicios de la defensa (entradas/: respuestas para la demostración)
 instalar/            Instaladores (macOS, Windows) y extensión de VS Code
 ```
 

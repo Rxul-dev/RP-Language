@@ -58,8 +58,14 @@ void verificar_declaracion(Semantico *sem, Nodo *nodo) {
     ts_declarar(sem->tabla, nodo->nombre, tipo, nodo->linea);
 }
 
-/* Ejecución: crea la celda de la variable en la memoria */
+/* Ejecución: crea la celda de la variable en la memoria. Dentro de un ciclo la declaración se
+ * ejecuta en cada vuelta: desde la segunda se reutiliza la celda en vez de crear otra. */
 void ejecutar_declaracion(Interprete *in, const Nodo *nodo) {
     ValorRP v = nodo->valor ? evaluar(in, nodo->valor) : NADA;
-    nueva_celda(in, nodo->nombre)->valor = v;  /* si falló queda en ni maiz, pero la variable existe */
+    Celda *c = buscar_en_marco(in, nodo->nombre);
+    if (c)
+        valor_liberar(&c->valor);
+    else
+        c = nueva_celda(in, nodo->nombre);
+    c->valor = v;  /* si falló queda en ni maiz, pero la variable existe */
 }

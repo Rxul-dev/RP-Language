@@ -23,7 +23,7 @@
 
 #define INICIO_SENTENCIA                                                                         \
     "las sentencias empiezan con 'fijate que', 'ponele', 'metele', 'que onda', 'contame', 'si', " \
-    "'chamba' o el nombre de una chamba"
+    "'dale', 'mientras', 'preguntame', 'chamba' o el nombre de una chamba"
 
 /* ------------------------------------------------------------ moverse por los tokens */
 
@@ -74,14 +74,19 @@ static void saltar_linea(Parser *p) {
     while (!verificar(p, TK_SALTO) && !verificar(p, TK_FIN)) avanzar(p);
 }
 
-/* Se cuentan los 'si' de adentro para no confundir su 'ya estuvo' con el del bloque */
+static int abre_bloque(TipoToken tipo) {
+    return tipo == TK_SI || tipo == TK_DALE || tipo == TK_MIENTRAS;
+}
+
+/* Se cuentan los bloques de adentro para no confundir su 'ya estuvo' con el del bloque
+ * (un 'sino si' no abre otro: comparte el 'ya estuvo' de su 'si') */
 void saltar_bloque(Parser *p) {
     int abiertos = 1;
     for (;;) {
         saltar_linea(p);
         if (verificar(p, TK_FIN)) return;
         avanzar(p);  /* el salto de línea */
-        if (verificar(p, TK_SI)) {
+        if (abre_bloque(actual(p)->tipo)) {
             abiertos++;
         } else if (verificar(p, TK_YA) && --abiertos == 0) {
             saltar_linea(p);
@@ -169,7 +174,8 @@ Nodo *instruccion_valor_a_nombre(Parser *p, ClaseNodo clase) {
     return n;
 }
 
-/* sentencia → declaracion | asignacion | consulta | contame | devolveme | si | chamba | metele | llamada */
+/* sentencia → declaracion | asignacion | consulta | contame | devolveme | si | chamba | metele | dale
+ *           | mientras | preguntame | llamada */
 static Nodo *sentencia(Parser *p) {
     const Token *t = actual(p);
     char buf[200];
@@ -182,8 +188,14 @@ static Nodo *sentencia(Parser *p) {
         case TK_SI: return parsear_si(p);
         case TK_CHAMBA: return parsear_chamba(p);
         case TK_METELE: return parsear_metele(p);
+        case TK_DALE: return parsear_dale(p);
+        case TK_MIENTRAS: return parsear_mientras(p);
+        case TK_PREGUNTAME: return parsear_preguntame(p);
         case TK_YA:
-            return error_en(p, t, "'ya estuvo' cierra una chamba o un 'si', pero no hay ninguno abierto");
+            return error_en(p, t, "'ya estuvo' cierra una chamba, un 'si', un 'dale' o un 'mientras', pero no hay "
+                            "ninguno abierto");
+        case TK_SINO:
+            return error_en(p, t, "'sino' solo va dentro de un 'si', antes de su 'ya estuvo'");
         default: break;
     }
     if (t->tipo == TK_IDENT && siguiente(p)->tipo == TK_PAR_ABRE) return parsear_llamada(p);
@@ -199,7 +211,7 @@ static void linea(Parser *p, Nodo *destino) {
     char buf[200];
     /* El léxico ya reportó esta línea: no se agregan errores en cascada */
     if (linea_con_error_lexico(p)) {
-        if (verificar(p, TK_SI) || (verificar(p, TK_CHAMBA) && !p->chamba_abierta))
+        if (abre_bloque(actual(p)->tipo) || (verificar(p, TK_CHAMBA) && !p->chamba_abierta))
             saltar_bloque(p);
         else
             saltar_linea(p);
@@ -218,11 +230,14 @@ static void linea(Parser *p, Nodo *destino) {
 }
 
 /* `que` describe el bloque para los mensajes ("la chamba 'sumar'") */
-int bloque(Parser *p, Nodo *destino, const char *que) {
+static int leer_bloque(Parser *p, Nodo *destino, const char *que, int acepta_sino) {
     char buf[200];
     for (;;) {
         if (verificar(p, TK_SALTO)) {
             avanzar(p);
+        } else if (acepta_sino && verificar(p, TK_SINO)) {
+            avanzar(p);
+            return 2;
         } else if (verificar(p, TK_FIN)) {
             error_en(p, actual(p), "%s no se cerró: falta 'ya estuvo' al final", que);
             return 0;
@@ -241,9 +256,32 @@ int bloque(Parser *p, Nodo *destino, const char *que) {
     }
 }
 
+int bloque(Parser *p, Nodo *destino, const char *que) {
+    return leer_bloque(p, destino, que, 0);
+}
+
+int bloque_o_sino(Parser *p, Nodo *destino, const char *que) {
+    return leer_bloque(p, destino, que, 1);
+}
+
+int cuerpo_de_bloque(Parser *p, Nodo *destino, const char *palabra, int linea) {
+    char buf[200], que[100];
+    if (!verificar(p, TK_SALTO)) {
+        error_en(p, actual(p), "después del encabezado del '%s' va un salto de línea; lo que se hace se escribe "
+                 "en las líneas siguientes (sobra %s)", palabra, describir(actual(p), buf, sizeof buf));
+        saltar_bloque(p);
+        return 0;
+    }
+    snprintf(que, sizeof que, "el '%s' de la línea %d", palabra, linea);
+    p->bloques_abiertos++;
+    int ok = bloque(p, destino, que);
+    p->bloques_abiertos--;
+    return ok;
+}
+
 /* programa → { linea } FIN */
 Nodo *sintactico_analizar(const ListaTokens *tokens, ListaErrores *errores) {
-    Parser p = {tokens, 0, errores, NULL, 0};
+    Parser p = {tokens, 0, errores, NULL, 0};  /* bloques_abiertos = 0 */
     Nodo *programa = nodo_nuevo(NODO_PROGRAMA, 1);
 
     while (!verificar(&p, TK_FIN)) {

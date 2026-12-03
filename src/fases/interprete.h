@@ -22,6 +22,9 @@ typedef struct {
 
 /* Recibe cada línea que imprime el programa (permite capturar la salida en las pruebas) */
 typedef void (*FuncionSalida)(void *contexto, const char *texto);
+/* Muestra `pregunta`, lee una línea (sin el salto) en `respuesta` y devuelve 1; 0 si ya no hay
+ * entrada. Por defecto lee del teclado; las pruebas la cambian para dar respuestas fijas. */
+typedef int (*FuncionPregunta)(void *contexto, const char *pregunta, char *respuesta, size_t n);
 
 typedef struct {
     Celda *memoria;
@@ -43,6 +46,8 @@ typedef struct {
 
     FuncionSalida salida;
     void *contexto;
+    FuncionPregunta preguntar;  /* la usa 'preguntame' */
+    void *contexto_pregunta;
 } Interprete;
 
 void interprete_iniciar(Interprete *in, FuncionSalida salida, void *contexto); /* salida NULL = pantalla */
@@ -62,6 +67,8 @@ void interprete_liberar(Interprete *in);
 void error_ejecucion(Interprete *in, int linea, const char *formato, ...);
 /* Busca en el marco de la chamba actual y luego en las globales; NULL si no existe */
 Celda *buscar_variable(Interprete *in, const char *nombre);
+/* Busca solo en el marco actual (las variables de la chamba, o las globales afuera de toda chamba) */
+Celda *buscar_en_marco(Interprete *in, const char *nombre);
 /* Crea una variable en el marco actual con valor ni maiz */
 Celda *nueva_celda(Interprete *in, const char *nombre);
 /* Libera las celdas desde `inicio` hasta el tope de la pila */

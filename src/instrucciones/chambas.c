@@ -30,9 +30,9 @@ Nodo *parsear_chamba(Parser *p) {
     if (p->chamba_abierta)
         return error_en(p, inicio, "no se puede declarar una chamba dentro de otra; "
                         "¿olvidó cerrar '%s' con 'ya estuvo'?", p->chamba_abierta->lexema);
-    if (p->si_abiertos)
-        return error_en(p, inicio, "las chambas se declaran afuera de los bloques 'si'; "
-                        "¿olvidó cerrar el 'si' con 'ya estuvo'?");
+    if (p->bloques_abiertos)
+        return error_en(p, inicio, "las chambas se declaran afuera de los bloques 'si', 'dale' y 'mientras'; "
+                        "¿olvidó cerrar el bloque con 'ya estuvo'?");
 
     const Token *nombre = leer_nombre(p, "chamba", "después de 'chamba'");
     if (!nombre) {

@@ -1,16 +1,24 @@
-/* SI:  si edad >= 18 ... ya estuvo
+/* SI:  si edad >= 18 ... sino ... ya estuvo
  *
- * Ejecuta las líneas del bloque solo si la condición da simon.
- * Equivale a 'if edad >= 18:' en Python.
+ * Ejecuta las líneas del bloque solo si la condición da simon; si da nel y hay
+ * un 'sino', ejecuta las líneas del 'sino'. Un 'sino si <condición>' encadena
+ * otra pregunta y comparte el mismo 'ya estuvo':
+ *
+ *     si nota >= 90              if nota >= 90:
+ *         contame "A"                print("A")
+ *     sino si nota >= 60         elif nota >= 60:
+ *         contame "B"                print("B")
+ *     sino                       else:
+ *         contame "F"                print("F")
+ *     ya estuvo
  */
 #include "instrucciones/instrucciones.h"
 
 #include <stdio.h>
-#include <stdlib.h>
 
-#include "base/util.h"
+static int parsear_sino(Parser *p, Nodo *si, const char *que);
 
-/* Sintaxis:  si → 'si' expresion SALTO bloque */
+/* Sintaxis:  si → 'si' expresion SALTO { linea } [ 'sino' ( si | SALTO bloque ) | 'ya' 'estuvo' ] */
 Nodo *parsear_si(Parser *p) {
     const Token *inicio = avanzar(p);
     char buf[200], que[100];
@@ -30,12 +38,34 @@ Nodo *parsear_si(Parser *p) {
     n->valor = condicion;
 
     snprintf(que, sizeof que, "el 'si' de la línea %d", inicio->linea);
-    p->si_abiertos++;
-    int ok = bloque(p, n, que);
-    p->si_abiertos--;
+    p->bloques_abiertos++;
+    int ok = bloque_o_sino(p, n, que);
+    if (ok == 2) ok = parsear_sino(p, n, que);
+    p->bloques_abiertos--;
     if (ok) return n;
     ast_liberar(n);
     return NULL;
+}
+
+/* Lo que sigue a 'sino' (la palabra ya se leyó): otro 'si' que comparte el 'ya estuvo', o un bloque */
+static int parsear_sino(Parser *p, Nodo *si, const char *que) {
+    char buf[200];
+    const Token *palabra = &p->tokens->datos[p->pos - 1];
+    si->sino = nodo_nuevo(NODO_SINO, palabra->linea);
+
+    if (verificar(p, TK_SI)) {
+        Nodo *otro = parsear_si(p);
+        if (!otro) return 0;
+        nodo_agregar_sentencia(si->sino, otro);
+        return 1;
+    }
+    if (!verificar(p, TK_SALTO)) {
+        error_en(p, actual(p), "después de 'sino' va un salto de línea, o 'sino si <condición>' para preguntar "
+                 "otra cosa (sobra %s)", describir(actual(p), buf, sizeof buf));
+        saltar_bloque(p);
+        return 0;
+    }
+    return bloque(p, si->sino, que);  /* un segundo 'sino' aquí es un error */
 }
 
 /* Semántica: la condición debe dar simon o nel */
@@ -44,26 +74,11 @@ void verificar_si(Semantico *sem, Nodo *nodo) {
     if (tipo != RP_DESCONOCIDO && tipo != RP_SIMONEL)
         error_semantico(sem, nodo->linea, "la condición del 'si' debe dar simon o nel, pero da un valor de tipo %s; "
                         "use una comparación, por ejemplo 'edad >= 18'", tipo_rp_nombre(tipo));
-
-    /* El cuerpo puede no ejecutarse: si adentro una variable cambia de tipo, después del 'si'
-     * su tipo se sabe hasta ejecutar. Se guardan los tipos de antes para comparar. */
-    int antes = sem->tabla->cantidad;
-    TipoRP *tipos = xcalloc(antes ? (size_t)antes : 1, sizeof *tipos);
-    for (int i = 0; i < antes; i++) tipos[i] = sem->tabla->orden[i]->tipo;
-
-    semantico_analizar(sem, nodo);  /* revisa el cuerpo igual que un programa */
-
-    for (int i = 0; i < antes; i++) {
-        Simbolo *s = sem->tabla->orden[i];
-        if (s->tipo == tipos[i]) continue;
-        s->tipo = RP_DESCONOCIDO;
-        if (s->historial.datos[s->historial.cantidad - 1] != RP_DESCONOCIDO)
-            enteros_agregar(&s->historial, RP_DESCONOCIDO);
-    }
-    free(tipos);
+    analizar_cuerpos_opcionales(sem, nodo, nodo->sino);
 }
 
-/* Ejecución: si es simon se ejecuta el cuerpo; un 'devolveme' adentro termina también la chamba */
+/* Ejecución: si es simon se ejecuta el cuerpo y si no, el sino; un 'devolveme' adentro termina
+ * también la chamba */
 void ejecutar_si(Interprete *in, const Nodo *nodo) {
     ValorRP condicion = evaluar(in, nodo->valor);
     if (in->hay_error) {
@@ -76,5 +91,8 @@ void ejecutar_si(Interprete *in, const Nodo *nodo) {
         valor_liberar(&condicion);
         return;
     }
-    if (condicion.dato.simonel) ejecutar_cuerpo(in, nodo);
+    if (condicion.dato.simonel)
+        ejecutar_cuerpo(in, nodo);
+    else if (nodo->sino)
+        ejecutar_cuerpo(in, nodo->sino);
 }

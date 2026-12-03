@@ -116,6 +116,10 @@ int operador_es_comparacion(const char *op) {
     return strchr("=!<>", op[0]) != NULL;
 }
 
+int operador_es_logico(const char *op) {
+    return strcmp(op, "y") == 0 || strcmp(op, "o") == 0;
+}
+
 static int es_igualdad(const char *op) {
     return strcmp(op, "==") == 0 || strcmp(op, "!=") == 0;
 }
@@ -124,6 +128,10 @@ int tipo_operacion(const char *op, TipoRP a, TipoRP b, TipoRP *resultado) {
     if (operador_es_comparacion(op)) {
         *resultado = RP_SIMONEL;
         return es_igualdad(op) || (es_numero(a) && es_numero(b));
+    }
+    if (operador_es_logico(op)) {
+        *resultado = RP_SIMONEL;
+        return a == RP_SIMONEL && b == RP_SIMONEL;
     }
     if (op[0] == '+' && (a == RP_CHISME || b == RP_CHISME)) {
         *resultado = RP_CHISME;
@@ -146,7 +154,9 @@ static const char *con_articulo(TipoRP t) {
 }
 
 void mensaje_operacion_invalida(const char *op, TipoRP a, TipoRP b, char *buf, size_t n) {
-    const char *motivo = operador_es_comparacion(op) ? "'<', '>', '<=' y '>=' solo comparan números"
+    const char *motivo = operador_es_logico(op)      ? "'y' y 'o' solo unen simon o nel, por ejemplo "
+                                                       "'edad >= 18 y edad < 65'"
+                         : operador_es_comparacion(op) ? "'<', '>', '<=' y '>=' solo comparan números"
                          : op[0] == '+'              ? "'+' solo suma números o une un chisme con otro valor"
                                                      : "esta operación solo funciona con números (cabal o con vuelto)";
     snprintf(buf, n, "no se puede usar '%s' entre %s y %s; %s", op, con_articulo(a), con_articulo(b), motivo);
@@ -213,8 +223,8 @@ int valor_operar(const char *op, const ValorRP *a, const ValorRP *b, ValorRP *re
         return 1;
     }
 
-    if (op[0] == '/' && como_decimal(b) == 0) {
-        snprintf(error, n, "división entre cero");
+    if ((op[0] == '/' || op[0] == '%') && como_decimal(b) == 0) {
+        snprintf(error, n, op[0] == '/' ? "división entre cero" : "residuo ('%%') de una división entre cero");
         resultado->tipo = RP_NI_MAIZ;
         return 0;
     }
@@ -224,6 +234,7 @@ int valor_operar(const char *op, const ValorRP *a, const ValorRP *b, ValorRP *re
             case '+': resultado->dato.cabal = x + y; break;
             case '-': resultado->dato.cabal = x - y; break;
             case '*': resultado->dato.cabal = x * y; break;
+            case '%': resultado->dato.cabal = x % y; break;
             default: resultado->dato.cabal = x / y;
         }
     } else {
@@ -232,6 +243,7 @@ int valor_operar(const char *op, const ValorRP *a, const ValorRP *b, ValorRP *re
             case '+': resultado->dato.con_vuelto = x + y; break;
             case '-': resultado->dato.con_vuelto = x - y; break;
             case '*': resultado->dato.con_vuelto = x * y; break;
+            case '%': resultado->dato.con_vuelto = x - y * (double)(long long)(x / y); break;
             default: resultado->dato.con_vuelto = x / y;
         }
     }

@@ -1,0 +1,39 @@
+# Ejercicio 3: Clasificador de pares e impares
+# El usuario llena un chorizo de 8 números enteros. Luego se recorre con un
+# 'dale' para contar pares e impares y sumar solo los pares.
+# Un número es par si el residuo de dividirlo entre 2 es 0:  n % 2 == 0
+
+# Pide un número hasta que el usuario escriba un entero (cabal)
+chamba pedir_entero(pregunta)
+    fijate que valor
+    preguntame pregunta a valor
+    mientras que onda valor != "cabal"
+        contame "   Eso no es un número entero, intente de nuevo."
+        preguntame pregunta a valor
+    ya estuvo
+    devolveme valor
+ya estuvo
+
+contame "===== PARES E IMPARES ====="
+fijate que numeros es []
+dale i de 1 hasta 8
+    metele pedir_entero("Número " + i + " de 8: ") a numeros
+ya estuvo
+
+fijate que pares es 0
+fijate que impares es 0
+fijate que suma_pares es 0
+dale i de 0 hasta cuantos numeros - 1
+    si numeros[i] % 2 == 0
+        ponele pares + 1 a pares
+        ponele suma_pares + numeros[i] a suma_pares
+    sino
+        ponele impares + 1 a impares
+    ya estuvo
+ya estuvo
+
+contame ""
+contame "Números:            " + numeros
+contame "Cantidad de pares:   " + pares
+contame "Cantidad de impares: " + impares
+contame "Suma de los pares:   " + suma_pares

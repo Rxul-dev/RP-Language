@@ -17,7 +17,18 @@ prueba: pruebas/pruebas
 demo: rp
 	./rp ejemplos/chorizos.rp
 
+# Los 7 ejercicios con respuestas preparadas (en vivo: ./rp ejercicios/7_atm.rp)
+ejercicios: rp
+	@for f in ejercicios/*.rp; do \
+		nombre=$$(basename $$f .rp); \
+		echo; echo "==================== $$nombre ===================="; \
+		if [ -f ejercicios/entradas/$$nombre.txt ]; then ./rp $$f < ejercicios/entradas/$$nombre.txt; \
+		else ./rp $$f; fi; \
+	done
+	@echo; echo "==================== 7_atm (cuenta bloqueada) ===================="
+	@./rp ejercicios/7_atm.rp < ejercicios/entradas/7_atm_bloqueo.txt
+
 clean:
 	rm -f rp rp.exe pruebas/pruebas pruebas/pruebas.exe
 
-.PHONY: prueba demo clean
+.PHONY: prueba demo ejercicios clean

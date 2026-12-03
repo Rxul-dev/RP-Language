@@ -40,16 +40,31 @@ void ejecutar_asignacion(Interprete *in, const Nodo *nodo);
 Nodo *parsear_consulta(Parser *p);
 void verificar_consulta(Semantico *sem, Nodo *nodo);
 void ejecutar_consulta(Interprete *in, const Nodo *nodo);
+TipoRP tipo_consulta(Semantico *sem, Nodo *nodo);         /* como valor: da el tipo como chisme */
+ValorRP evaluar_consulta(Interprete *in, const Nodo *nodo);
 
 /* contame.c · contame edad + 1 */
 Nodo *parsear_contame(Parser *p);
 void verificar_contame(Semantico *sem, Nodo *nodo);
 void ejecutar_contame(Interprete *in, const Nodo *nodo);
 
-/* si.c · si edad >= 18 ... ya estuvo */
+/* si.c · si edad >= 18 ... sino ... ya estuvo */
 Nodo *parsear_si(Parser *p);
 void verificar_si(Semantico *sem, Nodo *nodo);
 void ejecutar_si(Interprete *in, const Nodo *nodo);
+
+/* ciclos.c · dale i de 0 hasta 9 ... ya estuvo,  mientras x < 10 ... ya estuvo */
+Nodo *parsear_dale(Parser *p);
+void verificar_dale(Semantico *sem, Nodo *nodo);
+void ejecutar_dale(Interprete *in, const Nodo *nodo);
+Nodo *parsear_mientras(Parser *p);
+void verificar_mientras(Semantico *sem, Nodo *nodo);
+void ejecutar_mientras(Interprete *in, const Nodo *nodo);
+
+/* preguntame.c · preguntame "Edad: " a edad */
+Nodo *parsear_preguntame(Parser *p);
+void verificar_preguntame(Semantico *sem, Nodo *nodo);
+void ejecutar_preguntame(Interprete *in, const Nodo *nodo);
 
 /* chambas.c · chamba sumar(x, y) ... ya estuvo,  devolveme x + y,  sumar(1, 2) */
 Nodo *parsear_chamba(Parser *p);

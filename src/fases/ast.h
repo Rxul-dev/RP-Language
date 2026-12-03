@@ -22,6 +22,10 @@ typedef enum {
     NODO_PARAMETRO,     /* un parámetro de una chamba                      */
     NODO_DEVOLVEME,     /* devolveme [<valor>]                             */
     NODO_METELE,        /* metele <valor> a <nombre>                       */
+    NODO_SINO,          /* la parte 'sino' de un si (sus sentencias)       */
+    NODO_DALE,          /* dale <nombre> de <desde> hasta <hasta> [de a <paso>] ... ya estuvo */
+    NODO_MIENTRAS,      /* mientras <condición> ... ya estuvo              */
+    NODO_PREGUNTAME,    /* preguntame <pregunta> a <nombre>                */
     /* Expresiones (dan un valor) */
     NODO_LITERAL,       /* 42, 3.5, "hola", simon, nel, ni maiz            */
     NODO_VARIABLE,      /* nombre de variable usado como valor             */
@@ -37,12 +41,17 @@ typedef struct Nodo {
     int linea;
 
     char *nombre;        /* DECLARACION, ASIGNACION, CONSULTA_TIPO, VARIABLE, CHAMBA, PARAMETRO,
-                            LLAMADA, METELE */
+                            LLAMADA, METELE, DALE (la variable que cuenta), PREGUNTAME */
     struct Nodo *valor;  /* el valor de DECLARACION y DEVOLVEME (NULL si no tienen), ASIGNACION,
-                            CONTAME, METELE y CUANTOS; SI: la condición; POSICION: el chorizo */
+                            CONTAME, METELE y CUANTOS; SI y MIENTRAS: la condición; POSICION: el chorizo;
+                            DALE: desde dónde cuenta; PREGUNTAME: la pregunta */
     struct Nodo *posicion; /* POSICION: la posición; ASIGNACION: la de 'a lista[pos]' (o NULL) */
 
-    char operador[3];    /* OPERACION: "+", "-", "*", "/", "==", "!=", "<", ">", "<=" o ">=" */
+    struct Nodo *hasta;  /* DALE: hasta dónde cuenta */
+    struct Nodo *paso;   /* DALE: de cuánto en cuánto ('de a 2'), o NULL para contar de 1 en 1 */
+    struct Nodo *sino;   /* SI: el NODO_SINO con lo que se hace si la condición es nel, o NULL */
+
+    char operador[3];    /* OPERACION: "+", "-", "*", "/", "%", "==", "!=", "<", ">", "<=", ">=", "y" u "o" */
     struct Nodo *izq;    /* OPERACION */
     struct Nodo *der;    /* OPERACION */
 
@@ -56,7 +65,7 @@ typedef struct Nodo {
     int tiene_tipo;      /* 1 cuando `tipo` ya fue calculado */
     TipoRP tipo;
 
-    struct Nodo **sentencias; /* PROGRAMA, CHAMBA y SI (el cuerpo) */
+    struct Nodo **sentencias; /* PROGRAMA, CHAMBA, SI, SINO, DALE y MIENTRAS (el cuerpo) */
     int num_sentencias;
     int capacidad;
 } Nodo;

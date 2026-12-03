@@ -1,0 +1,60 @@
+# Ejercicio 6: Mini punto de venta (chorizos paralelos)
+# Dos chorizos del mismo tamaño: los nombres de los productos y sus precios.
+# La posición i de uno corresponde a la posición i del otro.
+# Muestra el catálogo con un 'dale', deja elegir productos por su número
+# y al final calcula el total a pagar.
+
+fijate que productos es ["Pan", "Leche", "Huevos", "Café", "Azúcar"]
+fijate que precios es [1.50, 2.00, 3.75, 4.50, 1.80]
+
+# Pide un número entero entre `minimo` y `maximo`
+chamba pedir_opcion(pregunta, minimo, maximo)
+    fijate que valor
+    preguntame pregunta a valor
+    mientras que onda valor != "cabal" o valor < minimo o valor > maximo
+        contame "   Opción no válida: escriba un número del " + minimo + " al " + maximo + "."
+        preguntame pregunta a valor
+    ya estuvo
+    devolveme valor
+ya estuvo
+
+# Muestra una cantidad como dinero con dos decimales: 1.5 → $1.50
+chamba dinero(x)
+    si que onda x == "cabal"
+        devolveme "$" + x + ".00"
+    ya estuvo
+    fijate que resto es x * 10 % 1
+    si resto < 0.001 o resto > 0.999
+        devolveme "$" + x + "0"
+    ya estuvo
+    devolveme "$" + x
+ya estuvo
+
+contame "===== TIENDA RP ====="
+dale i de 0 hasta cuantos productos - 1
+    contame (i + 1) + ". " + productos[i] + "  " + dinero(precios[i])
+ya estuvo
+contame "0. Terminar la compra"
+
+fijate que carrito es []         # las posiciones de los productos elegidos
+fijate que total es 0.0
+fijate que opcion es -1
+mientras opcion != 0
+    ponele pedir_opcion("Producto (0 para terminar): ", 0, cuantos productos) a opcion
+    si opcion != 0
+        metele opcion - 1 a carrito
+        ponele total + precios[opcion - 1] a total
+        contame "   + " + productos[opcion - 1] + " · subtotal " + dinero(total)
+    ya estuvo
+ya estuvo
+
+contame ""
+si cuantos carrito == 0
+    contame "No compró nada."
+sino
+    contame "===== TICKET ====="
+    dale i de 0 hasta cuantos carrito - 1
+        contame productos[carrito[i]] + "  " + dinero(precios[carrito[i]])
+    ya estuvo
+    contame "Total a pagar: " + dinero(total)
+ya estuvo

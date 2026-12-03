@@ -4,27 +4,34 @@
  *   programa    → { linea } FIN
  *   linea       → [ sentencia ] SALTO
  *   sentencia   → declaracion | asignacion | consulta | contame | devolveme | si | chamba
- *               | metele | llamada
+ *               | metele | dale | mientras | preguntame | llamada
  *   declaracion → 'fijate' 'que' IDENT [ 'es' expresion ]
  *   asignacion  → 'ponele' expresion 'a' IDENT [ '[' expresion ']' ]
  *   consulta    → 'que' 'onda' IDENT
  *   contame     → 'contame' expresion
  *   devolveme   → 'devolveme' [ expresion ]
- *   si          → 'si' expresion SALTO bloque
+ *   si          → 'si' expresion SALTO { linea } [ 'sino' ( si | SALTO bloque ) | 'ya' 'estuvo' ]
+ *                 (un 'sino si' comparte el 'ya estuvo' del primer 'si')
  *   chamba      → 'chamba' IDENT '(' [ IDENT { ',' IDENT } ] ')' SALTO bloque
  *   metele      → 'metele' expresion 'a' IDENT
+ *   dale        → 'dale' IDENT 'de' expresion 'hasta' expresion [ 'de' 'a' expresion ] SALTO bloque
+ *   mientras    → 'mientras' expresion SALTO bloque
+ *   preguntame  → 'preguntame' expresion 'a' IDENT
  *   bloque      → { linea } 'ya' 'estuvo'
  *   llamada     → IDENT '(' [ expresion { ',' expresion } ] ')'
- *   expresion   → suma [ ('==' | '!=' | '<' | '>' | '<=' | '>=') suma ]
+ *   expresion   → conjuncion { 'o' conjuncion }
+ *   conjuncion  → comparacion { 'y' comparacion }
+ *   comparacion → suma [ ('==' | '!=' | '<' | '>' | '<=' | '>=') suma ]
  *   suma        → termino { ('+' | '-') termino }
- *   termino     → factor { ('*' | '/') factor }
+ *   termino     → factor { ('*' | '/' | '%') factor }
  *   factor      → primario { '[' expresion ']' }
  *   primario    → CABAL | CON_VUELTO | CHISME | 'simon' | 'nel' | 'ni' 'maiz'
- *               | IDENT | llamada | chorizo | 'cuantos' factor | '(' expresion ')'
+ *               | IDENT | llamada | chorizo | 'cuantos' factor | 'que' 'onda' IDENT
+ *               | '(' expresion ')'
  *   chorizo     → '[' [ expresion { ',' expresion } ] ']'
  *
- * La precedencia sale de la gramática: primero '*' y '/', luego '+' y '-', y al
- * final la comparación. '+ - * /' asocian a la izquierda (10 - 2 - 3 = (10 - 2) - 3).
+ * La precedencia sale de la gramática: primero '*', '/' y '%', luego '+' y '-',
+ * después la comparación, luego 'y' y al final 'o'. '+ - * /' asocian a la izquierda (10 - 2 - 3 = (10 - 2) - 3).
  *
  * Cada regla de la gramática es una función que está en el archivo de su
  * instrucción (src/instrucciones/). Aquí está lo que todas comparten.
@@ -49,7 +56,7 @@ typedef struct {
     int pos;
     ListaErrores *errores;
     const Token *chamba_abierta;  /* el nombre de la chamba cuyo cuerpo se está leyendo, o NULL */
-    int si_abiertos;              /* cuántos 'si' se están leyendo, uno dentro de otro */
+    int bloques_abiertos;         /* cuántos 'si', 'dale' o 'mientras' se están leyendo, uno dentro de otro */
 } Parser;
 
 const Token *actual(Parser *p);
@@ -78,6 +85,11 @@ Nodo *instruccion_valor_a_nombre(Parser *p, ClaseNodo clase);
 
 /* bloque → { linea } 'ya' 'estuvo'. Agrega las sentencias a `destino`; 0 si hubo error */
 int bloque(Parser *p, Nodo *destino, const char *que);
+/* Igual que bloque(), pero también termina en un 'sino' (que se consume): devuelve 2 en ese caso */
+int bloque_o_sino(Parser *p, Nodo *destino, const char *que);
+/* Lee 'SALTO bloque' después del encabezado de un 'si', 'dale' o 'mientras'. `palabra` es la que
+ * abre el bloque, para los mensajes. Devuelve 0 si hubo error (y ya saltó el bloque). */
+int cuerpo_de_bloque(Parser *p, Nodo *destino, const char *palabra, int linea);
 /* Modo pánico para un bloque con el encabezado mal escrito: descarta hasta su 'ya estuvo' */
 void saltar_bloque(Parser *p);
 

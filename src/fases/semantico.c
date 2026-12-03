@@ -17,6 +17,9 @@
 
 #include <stdarg.h>
 #include <stddef.h>
+#include <stdlib.h>
+
+#include "base/util.h"
 
 #include "instrucciones/instrucciones.h"
 
@@ -65,6 +68,32 @@ Simbolo *variable_a_cambiar(Semantico *sem, const char *nombre, int linea, const
     return s;
 }
 
+void cambiar_tipo(Simbolo *s, TipoRP tipo, int linea) {
+    s->tipo = tipo;
+    enteros_agregar(&s->asignaciones, linea);
+    if (s->historial.datos[s->historial.cantidad - 1] != (int)tipo) enteros_agregar(&s->historial, (int)tipo);
+}
+
+void analizar_cuerpos_opcionales(Semantico *sem, Nodo *cuerpo, Nodo *otro) {
+    /* Si adentro una variable cambia de tipo, después del bloque su tipo se sabe hasta ejecutar.
+     * Se guardan los tipos de antes para comparar. */
+    int antes = sem->tabla->cantidad;
+    TipoRP *tipos = xcalloc(antes ? (size_t)antes : 1, sizeof *tipos);
+    for (int i = 0; i < antes; i++) tipos[i] = sem->tabla->orden[i]->tipo;
+
+    semantico_analizar(sem, cuerpo);  /* revisa el cuerpo igual que un programa */
+    if (otro) semantico_analizar(sem, otro);
+
+    for (int i = 0; i < antes; i++) {
+        Simbolo *s = sem->tabla->orden[i];
+        if (s->tipo == tipos[i]) continue;
+        s->tipo = RP_DESCONOCIDO;
+        if (s->historial.datos[s->historial.cantidad - 1] != RP_DESCONOCIDO)
+            enteros_agregar(&s->historial, RP_DESCONOCIDO);
+    }
+    free(tipos);
+}
+
 void semantico_visitar(Semantico *sem, Nodo *sentencia) {
     switch (sentencia->clase) {
         case NODO_DECLARACION: verificar_declaracion(sem, sentencia); break;
@@ -75,6 +104,9 @@ void semantico_visitar(Semantico *sem, Nodo *sentencia) {
         case NODO_SI: verificar_si(sem, sentencia); break;
         case NODO_CHAMBA: verificar_chamba(sem, sentencia); break;
         case NODO_METELE: verificar_metele(sem, sentencia); break;
+        case NODO_DALE: verificar_dale(sem, sentencia); break;
+        case NODO_MIENTRAS: verificar_mientras(sem, sentencia); break;
+        case NODO_PREGUNTAME: verificar_preguntame(sem, sentencia); break;
         case NODO_LLAMADA: tipo_llamada(sem, sentencia); break;
         default: break;
     }

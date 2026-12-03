@@ -14,10 +14,12 @@ static const char *NOMBRES[] = {
     [TK_SIMON] = "SIMON", [TK_NEL] = "NEL", [TK_NI] = "NI", [TK_MAIZ] = "MAIZ", [TK_ONDA] = "ONDA",
     [TK_CHAMBA] = "CHAMBA", [TK_YA] = "YA", [TK_ESTUVO] = "ESTUVO", [TK_DEVOLVEME] = "DEVOLVEME",
     [TK_SI] = "SI", [TK_CONTAME] = "CONTAME", [TK_METELE] = "METELE", [TK_CUANTOS] = "CUANTOS",
+    [TK_SINO] = "SINO", [TK_DALE] = "DALE", [TK_DE] = "DE", [TK_HASTA] = "HASTA", [TK_MIENTRAS] = "MIENTRAS",
+    [TK_PREGUNTAME] = "PREGUNTAME", [TK_Y] = "Y", [TK_O] = "O",
     [TK_IDENT] = "IDENT", [TK_CABAL] = "CABAL", [TK_CON_VUELTO] = "CON_VUELTO", [TK_CHISME] = "CHISME",
     [TK_PAR_ABRE] = "PAR_ABRE", [TK_PAR_CIERRA] = "PAR_CIERRA",
     [TK_CORCHETE_ABRE] = "CORCHETE_ABRE", [TK_CORCHETE_CIERRA] = "CORCHETE_CIERRA", [TK_COMA] = "COMA",
-    [TK_MAS] = "MAS", [TK_MENOS] = "MENOS", [TK_POR] = "POR", [TK_ENTRE] = "ENTRE",
+    [TK_MAS] = "MAS", [TK_MENOS] = "MENOS", [TK_POR] = "POR", [TK_ENTRE] = "ENTRE", [TK_RESTO] = "RESTO",
     [TK_IGUAL] = "IGUAL", [TK_DISTINTO] = "DISTINTO", [TK_MENOR] = "MENOR", [TK_MAYOR] = "MAYOR",
     [TK_MENOR_IGUAL] = "MENOR_IGUAL", [TK_MAYOR_IGUAL] = "MAYOR_IGUAL",
     [TK_SALTO] = "SALTO", [TK_ERROR] = "ERROR", [TK_FIN] = "FIN",
@@ -42,7 +44,8 @@ const char *token_categoria(TipoToken tipo) {
         case TK_MAS:
         case TK_MENOS:
         case TK_POR:
-        case TK_ENTRE: return "operador aritmético";
+        case TK_ENTRE:
+        case TK_RESTO: return "operador aritmético";
         case TK_IGUAL:
         case TK_DISTINTO:
         case TK_MENOR:

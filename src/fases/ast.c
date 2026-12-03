@@ -53,6 +53,9 @@ void ast_liberar(Nodo *nodo) {
     ast_liberar(nodo->posicion);
     ast_liberar(nodo->izq);
     ast_liberar(nodo->der);
+    ast_liberar(nodo->hasta);
+    ast_liberar(nodo->paso);
+    ast_liberar(nodo->sino);
     free(nodo->nombre);
     free(nodo->lexema);
     valor_liberar(&nodo->literal);
@@ -71,6 +74,10 @@ const char *nodo_etiqueta(const Nodo *nodo) {
         case NODO_PARAMETRO: return "Parametro";
         case NODO_DEVOLVEME: return "Devolveme";
         case NODO_METELE: return "Metele";
+        case NODO_SINO: return "Sino";
+        case NODO_DALE: return "Dale";
+        case NODO_MIENTRAS: return "Mientras";
+        case NODO_PREGUNTAME: return "Preguntame";
         case NODO_LITERAL: return "Literal";
         case NODO_OPERACION: return "Operacion";
         case NODO_LLAMADA: return "Llamada";
@@ -111,6 +118,19 @@ void nodo_atributos(const Nodo *nodo, char *buf, size_t n) {
         case NODO_METELE:
             snprintf(buf, n, "chorizo=%s", nodo->nombre);
             break;
+        case NODO_SINO:
+            snprintf(buf, n, "%d sentencias", nodo->num_sentencias);
+            break;
+        case NODO_DALE:
+            snprintf(buf, n, "contador=%s, %s%d sentencias", nodo->nombre, nodo->paso ? "con paso, " : "",
+                     nodo->num_sentencias);
+            break;
+        case NODO_MIENTRAS:
+            snprintf(buf, n, "condición y %d sentencias", nodo->num_sentencias);
+            break;
+        case NODO_PREGUNTAME:
+            snprintf(buf, n, "destino=%s", nodo->nombre);
+            break;
         case NODO_LITERAL:
             snprintf(buf, n, "%s", nodo->lexema);
             break;
@@ -135,7 +155,8 @@ void nodo_atributos(const Nodo *nodo, char *buf, size_t n) {
 }
 
 /* Hijos de una chamba: primero los parámetros y luego el cuerpo.
- * Hijos de un si: primero la condición y luego el cuerpo.
+ * Hijos de un si: primero la condición, luego el cuerpo y al final el sino.
+ * Hijos de un dale: desde, hasta, el paso (si tiene) y luego el cuerpo.
  * Hijos de 'ponele v a lista[pos]' y de 'lista[pos]': primero el valor y luego la posición. */
 int nodo_num_hijos(const Nodo *nodo) {
     switch (nodo->clase) {
@@ -144,7 +165,10 @@ int nodo_num_hijos(const Nodo *nodo) {
         case NODO_LLAMADA:
         case NODO_CHORIZO: return nodo->num_elementos;
         case NODO_OPERACION: return 2;
-        case NODO_SI: return 1 + nodo->num_sentencias;
+        case NODO_SI: return 1 + nodo->num_sentencias + (nodo->sino ? 1 : 0);
+        case NODO_MIENTRAS: return 1 + nodo->num_sentencias;
+        case NODO_SINO: return nodo->num_sentencias;
+        case NODO_DALE: return 2 + (nodo->paso ? 1 : 0) + nodo->num_sentencias;
         default: return (nodo->valor ? 1 : 0) + (nodo->posicion ? 1 : 0);
     }
 }
@@ -157,7 +181,16 @@ Nodo *nodo_hijo(const Nodo *nodo, int i) {
         case NODO_LLAMADA:
         case NODO_CHORIZO: return nodo->elementos[i];
         case NODO_OPERACION: return i == 0 ? nodo->izq : nodo->der;
-        case NODO_SI: return i == 0 ? nodo->valor : nodo->sentencias[i - 1];
+        case NODO_SI:
+            if (i == 0) return nodo->valor;
+            return i - 1 < nodo->num_sentencias ? nodo->sentencias[i - 1] : nodo->sino;
+        case NODO_MIENTRAS: return i == 0 ? nodo->valor : nodo->sentencias[i - 1];
+        case NODO_SINO: return nodo->sentencias[i];
+        case NODO_DALE: {
+            Nodo *cabecera[] = {nodo->valor, nodo->hasta, nodo->paso};
+            int n = nodo->paso ? 3 : 2;
+            return i < n ? cabecera[i] : nodo->sentencias[i - n];
+        }
         default: return i == 0 && nodo->valor ? nodo->valor : nodo->posicion;
     }
 }
