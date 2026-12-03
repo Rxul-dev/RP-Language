@@ -4,7 +4,7 @@
 # Reglas: saldo inicial $1,000.00; no se depositan montos <= 0; no se retira
 # un monto <= 0 ni mayor al saldo (sin sobregiros).
 
-fijate que pin_correcto es 1234
+fijate que pin_correcto es 0022
 fijate que saldo es 1000.00
 
 # Pide un número entero entre `minimo` y `maximo`

@@ -22,5 +22,5 @@ dale i de 1 hasta cuantos numeros - 1
 ya estuvo
 
 contame "Números: " + numeros
-contame "El mayor es " + mayor + " y está en el índice " + pos_mayor      # 91, índice 6
-contame "El menor es " + menor + " y está en el índice " + pos_menor      # 4, índice 7
+contame "El mayor es " + mayor + " y está en el índice " + pos_mayor     
+contame "El menor es " + menor + " y está en el índice " + pos_menor
